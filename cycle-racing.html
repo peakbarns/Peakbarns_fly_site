@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keirin Cycle Racing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            color: #0f0;
+        }
+
+        #gameContainer {
+            text-align: center;
+        }
+
+        canvas {
+            border: 3px solid #0f0;
+            background: #1a1a1a;
+            display: block;
+            margin: 20px auto;
+        }
+
+        #ui {
+            background: #222;
+            border: 2px solid #0f0;
+            padding: 15px;
+            margin: 10px auto;
+            max-width: 800px;
+        }
+
+        #menu {
+            background: #222;
+            border: 3px solid #0f0;
+            padding: 30px;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+
+        button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            margin: 10px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0c0;
+        }
+
+        h1 {
+            color: #0f0;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        .info {
+            display: inline-block;
+            margin: 0 20px;
+            font-size: 18px;
+        }
+
+        #results {
+            margin-top: 20px;
+            font-size: 16px;
+        }
+
+        .position {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1>🚴 KEIRIN CYCLE RACING 🚴</h1>
+
+        <div id="menu">
+            <h2>SELECT RACE LENGTH</h2>
+            <div style="margin: 20px 0;">
+                <button onclick="startRace(1)">1 LAP</button>
+                <button onclick="startRace(2)">2 LAPS</button>
+                <button onclick="startRace(5)">5 LAPS</button>
+            </div>
+            <p style="margin-top: 20px; font-size: 14px;">
+                CONTROLS:<br>
+                ← → Arrow Keys = Steer<br>
+                SPACEBAR = Speed Boost
+            </p>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="600" style="display:none;"></canvas>
+
+        <div id="ui" style="display:none;">
+            <span class="info">LAP: <span id="lapDisplay">0/0</span></span>
+            <span class="info">POSITION: <span id="positionDisplay">-</span></span>
+            <span class="info">SPEED: <span id="speedDisplay">0</span></span>
+        </div>
+
+        <div id="results" style="display:none;"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game state
+        let gameState = 'menu'; // menu, racing, finished
+        let totalLaps = 1;
+        let bikes = [];
+        let playerBike;
+        let keys = {};
+
+        // Track parameters
+        const track = {
+            centerX: 400,
+            centerY: 300,
+            radiusX: 280,
+            radiusY: 200,
+            width: 80
+        };
+
+        // Bike colors (Keirin style)
+        const bikeColors = ['#000000', '#FF0000', '#0000FF', '#FFFFFF', '#FFFF00', '#00FF00'];
+
+        class Bike {
+            constructor(color, isPlayer = false) {
+                this.color = color;
+                this.isPlayer = isPlayer;
+                this.angle = 0; // Position on track (0 to 2π)
+                this.speed = 0;
+                this.maxSpeed = isPlayer ? 3.5 : 3.2 + Math.random() * 0.8; // Player slightly faster potential
+                this.acceleration = 0.08;
+                this.friction = 0.02;
+                this.laneOffset = (Math.random() - 0.5) * 40; // Random lane position
+                this.laps = 0;
+                this.finished = false;
+                this.finishTime = 0;
+                this.boosting = false;
+
+                // AI properties
+                if (!isPlayer) {
+                    this.targetSpeed = 2.5 + Math.random() * 1.2;
+                    this.aggressiveness = 0.5 + Math.random() * 0.5;
+                }
+            }
+
+            getPosition() {
+                const radiusX = track.radiusX + this.laneOffset;
+                const radiusY = track.radiusY + this.laneOffset;
+                return {
+                    x: track.centerX + Math.cos(this.angle) * radiusX,
+                    y: track.centerY + Math.sin(this.angle) * radiusY
+                };
+            }
+
+            update() {
+                if (this.finished) return;
+
+                // Player control
+                if (this.isPlayer) {
+                    if (keys[' '] && this.speed < this.maxSpeed * 1.2) {
+                        this.speed += this.acceleration * 1.8; // Boost
+                        this.boosting = true;
+                    } else {
+                        this.speed += this.acceleration;
+                        this.boosting = false;
+                    }
+
+                    // Steering (change lane)
+                    if (keys['ArrowLeft'] && this.laneOffset > -35) {
+                        this.laneOffset -= 1.5;
+                    }
+                    if (keys['ArrowRight'] && this.laneOffset < 35) {
+                        this.laneOffset += 1.5;
+                    }
+                } else {
+                    // AI behavior
+                    const targetSpeed = this.targetSpeed + Math.sin(Date.now() * 0.001 * this.aggressiveness) * 0.3;
+
+                    if (this.speed < targetSpeed) {
+                        this.speed += this.acceleration * (0.8 + this.aggressiveness * 0.4);
+                    }
+
+                    // AI lane changes (occasional)
+                    if (Math.random() < 0.01) {
+                        this.laneOffset += (Math.random() - 0.5) * 3;
+                        this.laneOffset = Math.max(-35, Math.min(35, this.laneOffset));
+                    }
+                }
+
+                // Apply friction
+                this.speed -= this.friction;
+                this.speed = Math.max(0, Math.min(this.speed, this.maxSpeed * 1.2));
+
+                // Move along track
+                const oldAngle = this.angle;
+                this.angle += this.speed * 0.01;
+
+                // Lap detection (crossing start line)
+                if (oldAngle % (Math.PI * 2) > this.angle % (Math.PI * 2)) {
+                    this.laps++;
+                    if (this.laps >= totalLaps) {
+                        this.finished = true;
+                        this.finishTime = Date.now();
+                    }
+                }
+
+                this.angle = this.angle % (Math.PI * 2);
+            }
+
+            draw() {
+                const pos = this.getPosition();
+
+                // Draw bike as a circle with direction indicator
+                ctx.save();
+                ctx.translate(pos.x, pos.y);
+
+                // Bike body
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = this.isPlayer ? '#0f0' : '#666';
+                ctx.lineWidth = this.isPlayer ? 3 : 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Direction indicator
+                const dirAngle = this.angle + Math.PI / 2;
+                ctx.strokeStyle = this.color === '#000000' ? '#fff' : '#000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(dirAngle) * 12, Math.sin(dirAngle) * 12);
+                ctx.stroke();
+
+                // Boost indicator
+                if (this.isPlayer && this.boosting) {
+                    ctx.strokeStyle = '#ff0';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function initGame(laps) {
+            totalLaps = laps;
+            bikes = [];
+
+            // Create bikes - player is always black (first bike)
+            for (let i = 0; i < 6; i++) {
+                const bike = new Bike(bikeColors[i], i === 0);
+                bike.angle = (i * 0.2) - 0.5; // Stagger start positions slightly
+                bike.laneOffset = (i - 2.5) * 10; // Spread across track
+                bikes.push(bike);
+                if (i === 0) playerBike = bike;
+            }
+
+            gameState = 'racing';
+        }
+
+        function drawTrack() {
+            // Grass
+            ctx.fillStyle = '#0a4d0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Outer track boundary
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(track.centerX, track.centerY,
+                       track.radiusX + track.width/2,
+                       track.radiusY + track.width/2,
+                       0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Track surface
+            ctx.fillStyle = '#8B4513';
+            ctx.beginPath();
+            ctx.ellipse(track.centerX, track.centerY,
+                       track.radiusX, track.radiusY,
+                       0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Inner track boundary
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.ellipse(track.centerX, track.centerY,
+                       track.radiusX - track.width/2,
+                       track.radiusY - track.width/2,
+                       0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Center line (dashed)
+            ctx.strokeStyle = '#ffff00';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.ellipse(track.centerX, track.centerY,
+                       track.radiusX, track.radiusY,
+                       0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Start/Finish line
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(track.centerX + track.radiusX - track.width/2, track.centerY);
+            ctx.lineTo(track.centerX + track.radiusX + track.width/2, track.centerY);
+            ctx.stroke();
+
+            // Start/Finish text
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 14px Courier New';
+            ctx.fillText('START/FINISH', track.centerX + track.radiusX + 20, track.centerY + 5);
+        }
+
+        function updateUI() {
+            document.getElementById('lapDisplay').textContent =
+                `${Math.min(playerBike.laps, totalLaps)}/${totalLaps}`;
+
+            // Calculate position
+            const sortedBikes = [...bikes].sort((a, b) => {
+                if (a.laps !== b.laps) return b.laps - a.laps;
+                return b.angle - a.angle;
+            });
+            const position = sortedBikes.indexOf(playerBike) + 1;
+            document.getElementById('positionDisplay').textContent =
+                `${position}/${bikes.length}`;
+
+            document.getElementById('speedDisplay').textContent =
+                Math.round(playerBike.speed * 10);
+        }
+
+        function checkRaceFinished() {
+            const finishedCount = bikes.filter(b => b.finished).length;
+            if (finishedCount === bikes.length) {
+                gameState = 'finished';
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const sortedBikes = [...bikes].sort((a, b) => {
+                if (!a.finished) return 1;
+                if (!b.finished) return -1;
+                return a.finishTime - b.finishTime;
+            });
+
+            const resultsDiv = document.getElementById('results');
+            let html = '<h2>RACE RESULTS</h2>';
+
+            sortedBikes.forEach((bike, index) => {
+                const isPlayer = bike === playerBike;
+                const color = bike.color === '#000000' ? 'BLACK' :
+                             bike.color === '#FF0000' ? 'RED' :
+                             bike.color === '#0000FF' ? 'BLUE' :
+                             bike.color === '#FFFFFF' ? 'WHITE' :
+                             bike.color === '#FFFF00' ? 'YELLOW' : 'GREEN';
+
+                html += `<div class="position" style="color: ${isPlayer ? '#ff0' : '#0f0'}">
+                    ${index + 1}. ${color} ${isPlayer ? '(YOU)' : ''}
+                </div>`;
+            });
+
+            html += '<button onclick="location.reload()">RACE AGAIN</button>';
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+
+        function gameLoop() {
+            if (gameState === 'racing') {
+                // Update
+                bikes.forEach(bike => bike.update());
+                updateUI();
+                checkRaceFinished();
+
+                // Draw
+                drawTrack();
+                bikes.forEach(bike => bike.draw());
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startRace(laps) {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('gameCanvas').style.display = 'block';
+            document.getElementById('ui').style.display = 'block';
+
+            initGame(laps);
+            gameLoop();
+        }
+
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ') e.preventDefault(); // Prevent spacebar scroll
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+    </script>
+</body>
+</html>
