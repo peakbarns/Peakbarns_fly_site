@@ -217,11 +217,7 @@
 
         <div class="controls">
             <select class="city-select" id="citySelect" onchange="loadCity(this.value)">
-                <option value="paris">Paris, France</option>
-                <option value="london">London, United Kingdom</option>
-                <option value="rome">Rome, Italy</option>
-                <option value="amsterdam">Amsterdam, Netherlands</option>
-                <option value="barcelona">Barcelona, Spain</option>
+                <option value="canterbury">Canterbury, England</option>
             </select>
 
             <button class="filter-btn active" data-filter="all" onclick="filterCategory('all', this)">All</button>
@@ -244,99 +240,31 @@
 
     <script>
         const cityData = {
-            paris: {
-                name: "Paris",
-                center: [48.8566, 2.3522],
-                zoom: 13,
+            canterbury: {
+                name: "Canterbury",
+                center: [51.2802, 1.0789],
+                zoom: 15,
                 places: [
-                    { name: "Eiffel Tower", lat: 48.8584, lng: 2.2945, category: "landmark", description: "Iconic iron lattice tower and symbol of Paris. Visit the top for panoramic city views." },
-                    { name: "Louvre Museum", lat: 48.8606, lng: 2.3376, category: "museum", description: "World's largest art museum, home to the Mona Lisa and thousands of masterworks." },
-                    { name: "Notre-Dame Cathedral", lat: 48.8530, lng: 2.3499, category: "landmark", description: "Medieval Catholic cathedral, a masterpiece of French Gothic architecture." },
-                    { name: "Montmartre & Sacre-Coeur", lat: 48.8867, lng: 2.3431, category: "landmark", description: "Hilltop district with stunning basilica, artists' square, and charming streets." },
-                    { name: "Le Marais", lat: 48.8566, lng: 2.3622, category: "shopping", description: "Trendy district packed with boutiques, vintage shops, galleries, and cafes." },
-                    { name: "Musee d'Orsay", lat: 48.8600, lng: 2.3266, category: "museum", description: "Impressionist art collection housed in a beautiful former railway station." },
-                    { name: "Luxembourg Gardens", lat: 48.8462, lng: 2.3372, category: "park", description: "Elegant 17th-century royal gardens with fountains, statues, and tree-lined paths." },
-                    { name: "Le Comptoir du Pantheon", lat: 48.8462, lng: 2.3459, category: "food", description: "Classic Parisian bistro near the Pantheon, serving traditional French cuisine." },
-                    { name: "Rue Mouffetard Market", lat: 48.8425, lng: 2.3500, category: "food", description: "One of Paris's oldest market streets with fresh produce, cheese, and pastries." },
-                    { name: "Oberkampf", lat: 48.8651, lng: 2.3772, category: "nightlife", description: "Lively neighborhood with a vibrant bar scene and eclectic nightlife." },
-                    { name: "Champs-Elysees", lat: 48.8698, lng: 2.3076, category: "shopping", description: "Famous tree-lined avenue with luxury shops, cinemas, and cafes." },
-                    { name: "Tuileries Garden", lat: 48.8634, lng: 2.3275, category: "park", description: "Beautiful public garden between the Louvre and Place de la Concorde." }
-                ]
-            },
-            london: {
-                name: "London",
-                center: [51.5074, -0.1278],
-                zoom: 13,
-                places: [
-                    { name: "Tower of London", lat: 51.5081, lng: -0.0759, category: "landmark", description: "Historic castle and fortress housing the Crown Jewels. Nearly 1,000 years of history." },
-                    { name: "British Museum", lat: 51.5194, lng: -0.1270, category: "museum", description: "World-class museum with artifacts spanning 2 million years of human history. Free entry." },
-                    { name: "Buckingham Palace", lat: 51.5014, lng: -0.1419, category: "landmark", description: "Official residence of the monarchy. Watch the Changing of the Guard ceremony." },
-                    { name: "Borough Market", lat: 51.5055, lng: -0.0910, category: "food", description: "London's oldest and most renowned food market with artisan producers and street food." },
-                    { name: "Hyde Park", lat: 51.5073, lng: -0.1657, category: "park", description: "One of London's great Royal Parks with Serpentine Lake, memorials, and open spaces." },
-                    { name: "Tate Modern", lat: 51.5076, lng: -0.0994, category: "museum", description: "Modern and contemporary art gallery in a converted power station on the Thames." },
-                    { name: "Camden Market", lat: 51.5413, lng: -0.1466, category: "shopping", description: "Eclectic market with street food, vintage clothing, crafts, and live music." },
-                    { name: "Big Ben & Parliament", lat: 51.5007, lng: -0.1246, category: "landmark", description: "Iconic clock tower and the Houses of Parliament along the Thames." },
-                    { name: "Dishoom", lat: 51.5135, lng: -0.1316, category: "food", description: "Acclaimed Bombay-style cafe inspired by the old Irani cafes of the city." },
-                    { name: "Soho", lat: 51.5137, lng: -0.1337, category: "nightlife", description: "Vibrant entertainment district with bars, clubs, theaters, and restaurants." },
-                    { name: "Regent's Park", lat: 51.5313, lng: -0.1570, category: "park", description: "Beautiful royal park featuring rose gardens, an open-air theater, and London Zoo." },
-                    { name: "Oxford Street", lat: 51.5152, lng: -0.1418, category: "shopping", description: "Europe's busiest shopping street with over 300 shops and department stores." }
-                ]
-            },
-            rome: {
-                name: "Rome",
-                center: [41.9028, 12.4964],
-                zoom: 14,
-                places: [
-                    { name: "Colosseum", lat: 41.8902, lng: 12.4922, category: "landmark", description: "Ancient amphitheater that once hosted gladiatorial contests. Rome's most iconic site." },
-                    { name: "Vatican Museums", lat: 41.9065, lng: 12.4536, category: "museum", description: "Vast museum complex including the Sistine Chapel with Michelangelo's ceiling." },
-                    { name: "Trevi Fountain", lat: 41.9009, lng: 12.4833, category: "landmark", description: "Baroque masterpiece fountain. Toss a coin to ensure your return to Rome." },
-                    { name: "Pantheon", lat: 41.8986, lng: 12.4769, category: "landmark", description: "Remarkably preserved ancient Roman temple with its iconic domed ceiling." },
-                    { name: "Trastevere", lat: 41.8840, lng: 12.4700, category: "food", description: "Charming neighborhood known for authentic Roman trattorias and lively piazzas." },
-                    { name: "Villa Borghese", lat: 41.9142, lng: 12.4922, category: "park", description: "Beautiful landscaped gardens with a world-class art gallery and panoramic views." },
-                    { name: "Roman Forum", lat: 41.8925, lng: 12.4853, category: "landmark", description: "Ruins of the ancient city center where Roman public life unfolded for centuries." },
-                    { name: "Campo de' Fiori", lat: 41.8956, lng: 12.4722, category: "food", description: "Lively square with a morning market and bustling restaurant scene in the evening." },
-                    { name: "Via del Corso", lat: 41.9027, lng: 12.4803, category: "shopping", description: "Major shopping street running through the heart of Rome with fashion and design stores." },
-                    { name: "Testaccio", lat: 41.8769, lng: 12.4753, category: "nightlife", description: "Former working-class district now home to Rome's best clubs and late-night bars." },
-                    { name: "Galleria Borghese", lat: 41.9142, lng: 12.4922, category: "museum", description: "Exquisite art collection featuring Bernini sculptures and Caravaggio paintings." },
-                    { name: "Aventine Hill Garden", lat: 41.8836, lng: 12.4797, category: "park", description: "Peaceful hilltop with orange gardens and the famous Keyhole view of St. Peter's." }
-                ]
-            },
-            amsterdam: {
-                name: "Amsterdam",
-                center: [52.3676, 4.9041],
-                zoom: 14,
-                places: [
-                    { name: "Anne Frank House", lat: 52.3752, lng: 4.8840, category: "museum", description: "The hiding place where Anne Frank wrote her famous diary during WWII." },
-                    { name: "Rijksmuseum", lat: 52.3600, lng: 4.8852, category: "museum", description: "Netherlands' national museum with masterworks by Rembrandt and Vermeer." },
-                    { name: "Van Gogh Museum", lat: 52.3584, lng: 4.8811, category: "museum", description: "The world's largest collection of Van Gogh's paintings, drawings, and letters." },
-                    { name: "Vondelpark", lat: 52.3579, lng: 4.8686, category: "park", description: "Amsterdam's most famous park, perfect for cycling, picnics, and people-watching." },
-                    { name: "Jordaan District", lat: 52.3744, lng: 4.8818, category: "shopping", description: "Charming neighborhood with independent boutiques, galleries, and cozy brown cafes." },
-                    { name: "Albert Cuyp Market", lat: 52.3558, lng: 4.8942, category: "food", description: "Amsterdam's largest and most popular outdoor street market with Dutch specialties." },
-                    { name: "Dam Square", lat: 52.3731, lng: 4.8932, category: "landmark", description: "The city's most famous square with the Royal Palace and National Monument." },
-                    { name: "Canal Belt", lat: 52.3667, lng: 4.8860, category: "landmark", description: "UNESCO-listed 17th-century canal ring. Take a boat tour for the best views." },
-                    { name: "Foodhallen", lat: 52.3618, lng: 4.8611, category: "food", description: "Indoor food market in a former tram depot with diverse international cuisine." },
-                    { name: "Leidseplein", lat: 52.3638, lng: 4.8826, category: "nightlife", description: "Buzzing entertainment square with clubs, comedy shows, and live music venues." },
-                    { name: "Nine Streets", lat: 52.3700, lng: 4.8850, category: "shopping", description: "Nine charming streets with unique boutiques, vintage shops, and specialty stores." },
-                    { name: "Westerpark", lat: 52.3862, lng: 4.8725, category: "park", description: "Green oasis with cultural venues, cafes, and a Sunday market in the Westergasfabriek." }
-                ]
-            },
-            barcelona: {
-                name: "Barcelona",
-                center: [41.3874, 2.1686],
-                zoom: 14,
-                places: [
-                    { name: "Sagrada Familia", lat: 41.4036, lng: 2.1744, category: "landmark", description: "Gaudi's unfinished masterpiece basilica, a UNESCO World Heritage Site." },
-                    { name: "Park Guell", lat: 41.4145, lng: 2.1527, category: "park", description: "Whimsical public park with colorful Gaudi mosaics and stunning city views." },
-                    { name: "La Boqueria Market", lat: 41.3816, lng: 2.1719, category: "food", description: "Vibrant covered market on La Rambla with fresh seafood, fruits, and tapas bars." },
-                    { name: "Gothic Quarter", lat: 41.3833, lng: 2.1761, category: "landmark", description: "Medieval neighborhood with narrow winding streets, plazas, and the Cathedral." },
-                    { name: "Picasso Museum", lat: 41.3853, lng: 2.1808, category: "museum", description: "Extensive collection of Pablo Picasso's early works in medieval palace buildings." },
-                    { name: "Barceloneta Beach", lat: 41.3784, lng: 2.1920, category: "park", description: "Popular city beach with seafood restaurants, bars, and a lively boardwalk." },
-                    { name: "Casa Batllo", lat: 41.3916, lng: 2.1650, category: "landmark", description: "Gaudi's fantastical building on Passeig de Gracia with a dragon-scale roof." },
-                    { name: "Passeig de Gracia", lat: 41.3930, lng: 2.1640, category: "shopping", description: "Barcelona's most elegant avenue with luxury boutiques and Modernist architecture." },
-                    { name: "El Born", lat: 41.3848, lng: 2.1830, category: "nightlife", description: "Trendy neighborhood with cocktail bars, tapas restaurants, and a vibrant social scene." },
-                    { name: "MACBA", lat: 41.3833, lng: 2.1669, category: "museum", description: "Barcelona Museum of Contemporary Art with rotating exhibitions and a skater-friendly plaza." },
-                    { name: "La Rambla", lat: 41.3809, lng: 2.1734, category: "shopping", description: "Famous tree-lined pedestrian boulevard stretching from Placa Catalunya to the port." },
-                    { name: "Cerveceria Catalana", lat: 41.3924, lng: 2.1619, category: "food", description: "Beloved local spot for creative tapas and pintxos. Always bustling with locals." }
+                    { name: "Canterbury Cathedral", lat: 51.2798, lng: 1.0830, category: "landmark", description: "UNESCO World Heritage Site and seat of the Archbishop of Canterbury. Stunning Gothic architecture dating back to 597 AD." },
+                    { name: "St Augustine's Abbey", lat: 51.2785, lng: 1.0880, category: "landmark", description: "Ruins of one of the oldest monastic sites in England, founded by St Augustine in 598 AD. UNESCO World Heritage Site." },
+                    { name: "Canterbury Castle", lat: 51.2773, lng: 1.0770, category: "landmark", description: "Remains of a Norman castle built by William the Conqueror shortly after 1066. One of three royal castles in Kent." },
+                    { name: "Westgate Towers", lat: 51.2808, lng: 1.0735, category: "landmark", description: "England's largest surviving medieval city gate, built in 1380. Climb to the top for panoramic views of the city." },
+                    { name: "The Canterbury Tales", lat: 51.2785, lng: 1.0788, category: "museum", description: "Interactive museum bringing Chaucer's famous Canterbury Tales to life with sights, sounds, and smells of medieval England." },
+                    { name: "Canterbury Roman Museum", lat: 51.2792, lng: 1.0783, category: "museum", description: "Underground museum built around the remains of a Roman townhouse with stunning mosaic floors." },
+                    { name: "The Beaney House of Art & Knowledge", lat: 51.2800, lng: 1.0775, category: "museum", description: "Free museum and art gallery with collections spanning fine art, natural history, and local heritage." },
+                    { name: "Eastbridge Hospital", lat: 51.2800, lng: 1.0800, category: "museum", description: "Medieval almshouse founded in 1190 to provide shelter for poor pilgrims visiting Becket's shrine." },
+                    { name: "Goods Shed", lat: 51.2840, lng: 1.0755, category: "food", description: "Daily farmers' market and restaurant in a restored Victorian railway goods shed. Local produce and artisan foods." },
+                    { name: "Tiny Tim's Tearoom", lat: 51.2797, lng: 1.0793, category: "food", description: "Charming traditional tearoom in a 15th-century building serving cream teas, cakes, and light lunches." },
+                    { name: "The Foundry Brew Pub", lat: 51.2793, lng: 1.0756, category: "food", description: "Canterbury's only brewpub, serving craft beers brewed on-site alongside pub food in a relaxed setting." },
+                    { name: "Cafe des Amis", lat: 51.2805, lng: 1.0778, category: "food", description: "Popular Mexican-inspired restaurant in the city centre, known for burritos and vibrant atmosphere." },
+                    { name: "Westgate Gardens", lat: 51.2815, lng: 1.0720, category: "park", description: "Beautiful riverside gardens along the Great Stour, perfect for punting, picnics, and peaceful walks." },
+                    { name: "Dane John Gardens", lat: 51.2763, lng: 1.0802, category: "park", description: "Historic public park with a Norman mound, bandstand, memorial fountain, and city wall walks." },
+                    { name: "Greyfriars Chapel & Gardens", lat: 51.2793, lng: 1.0770, category: "park", description: "Peaceful island garden on the River Stour with the first Franciscan friary in England, built in 1267." },
+                    { name: "King's Mile", lat: 51.2795, lng: 1.0830, category: "shopping", description: "Historic street stretching from the Cathedral to the city walls, lined with independent shops and boutiques." },
+                    { name: "Whitefriars Shopping Centre", lat: 51.2780, lng: 1.0815, category: "shopping", description: "Modern shopping centre in the heart of Canterbury with high street brands and cafes." },
+                    { name: "Best Lane & The Lanes", lat: 51.2805, lng: 1.0765, category: "shopping", description: "Narrow medieval lanes full of quirky independent shops, antique stores, and artisan boutiques." },
+                    { name: "The Parrot", lat: 51.2795, lng: 1.0790, category: "nightlife", description: "Canterbury's oldest pub, dating back to 1370. Cosy atmosphere with real ales and live music nights." },
+                    { name: "The Cuban", lat: 51.2800, lng: 1.0760, category: "nightlife", description: "Popular cocktail bar with a Cuban theme, live music, and a lively weekend atmosphere." }
                 ]
             }
         };
@@ -361,7 +289,7 @@
 
         let map;
         let markers = [];
-        let currentCity = 'paris';
+        let currentCity = 'canterbury';
         let currentFilter = 'all';
 
         function createMarkerIcon(category) {
