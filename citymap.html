@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Visitor Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #0A4D3E 0%, #1A7A60 50%, #2D9B7A 100%);
+            min-height: 100vh;
+            color: #2D4A47;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 24px;
+            box-shadow: 0 32px 64px rgba(10, 77, 62, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0A4D3E 0%, #1A7A60 100%);
+            padding: 40px 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.8em;
+            font-weight: 300;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            margin: 0;
+            font-size: 1.2em;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            padding: 20px 30px;
+            flex-wrap: wrap;
+            align-items: center;
+            border-bottom: 1px solid #e8f0ee;
+        }
+
+        .city-select {
+            padding: 10px 16px;
+            border: 2px solid #1A7A60;
+            border-radius: 12px;
+            font-size: 1em;
+            color: #2D4A47;
+            background: white;
+            cursor: pointer;
+            outline: none;
+            min-width: 200px;
+        }
+
+        .city-select:focus {
+            box-shadow: 0 0 0 3px rgba(26, 122, 96, 0.2);
+        }
+
+        .filter-btn {
+            padding: 8px 18px;
+            border: 2px solid #1A7A60;
+            border-radius: 20px;
+            background: white;
+            color: #1A7A60;
+            font-size: 0.9em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: #e8f5f0;
+        }
+
+        .filter-btn.active {
+            background: #1A7A60;
+            color: white;
+        }
+
+        .map-wrapper {
+            display: flex;
+            height: 600px;
+        }
+
+        #map {
+            flex: 1;
+            min-height: 400px;
+        }
+
+        .sidebar {
+            width: 340px;
+            overflow-y: auto;
+            border-left: 1px solid #e8f0ee;
+            background: #fafcfb;
+        }
+
+        .sidebar-header {
+            padding: 16px 20px;
+            font-weight: 600;
+            font-size: 1.1em;
+            border-bottom: 1px solid #e8f0ee;
+            color: #0A4D3E;
+        }
+
+        .place-card {
+            padding: 14px 20px;
+            border-bottom: 1px solid #e8f0ee;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .place-card:hover {
+            background: #e8f5f0;
+        }
+
+        .place-card.active {
+            background: #d4ede5;
+            border-left: 3px solid #1A7A60;
+        }
+
+        .place-card h3 {
+            margin: 0 0 4px;
+            font-size: 1em;
+            color: #0A4D3E;
+        }
+
+        .place-card .category-tag {
+            display: inline-block;
+            font-size: 0.75em;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            margin-right: 6px;
+            margin-bottom: 4px;
+        }
+
+        .place-card .description {
+            font-size: 0.85em;
+            color: #5a7a72;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .tag-landmark { background: #fef3c7; color: #92400e; }
+        .tag-food { background: #fee2e2; color: #991b1b; }
+        .tag-museum { background: #dbeafe; color: #1e40af; }
+        .tag-park { background: #d1fae5; color: #065f46; }
+        .tag-shopping { background: #ede9fe; color: #5b21b6; }
+        .tag-nightlife { background: #fce7f3; color: #9d174d; }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+
+        .popup-content h3 {
+            margin: 0 0 6px;
+            color: #0A4D3E;
+            font-size: 1.05em;
+        }
+
+        .popup-content p {
+            margin: 0;
+            font-size: 0.9em;
+            color: #5a7a72;
+            line-height: 1.4;
+        }
+
+        .popup-content .popup-category {
+            display: inline-block;
+            font-size: 0.75em;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 900px) {
+            .map-wrapper {
+                flex-direction: column;
+                height: auto;
+            }
+            .sidebar {
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid #e8f0ee;
+                max-height: 300px;
+            }
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>City Visitor Map</h1>
+            <p>Discover the best places to visit in cities around the world</p>
+        </div>
+
+        <div class="controls">
+            <select class="city-select" id="citySelect" onchange="loadCity(this.value)">
+                <option value="paris">Paris, France</option>
+                <option value="london">London, United Kingdom</option>
+                <option value="rome">Rome, Italy</option>
+                <option value="amsterdam">Amsterdam, Netherlands</option>
+                <option value="barcelona">Barcelona, Spain</option>
+            </select>
+
+            <button class="filter-btn active" data-filter="all" onclick="filterCategory('all', this)">All</button>
+            <button class="filter-btn" data-filter="landmark" onclick="filterCategory('landmark', this)">Landmarks</button>
+            <button class="filter-btn" data-filter="food" onclick="filterCategory('food', this)">Food</button>
+            <button class="filter-btn" data-filter="museum" onclick="filterCategory('museum', this)">Museums</button>
+            <button class="filter-btn" data-filter="park" onclick="filterCategory('park', this)">Parks</button>
+            <button class="filter-btn" data-filter="shopping" onclick="filterCategory('shopping', this)">Shopping</button>
+            <button class="filter-btn" data-filter="nightlife" onclick="filterCategory('nightlife', this)">Nightlife</button>
+        </div>
+
+        <div class="map-wrapper">
+            <div id="map"></div>
+            <div class="sidebar">
+                <div class="sidebar-header" id="sidebarHeader">Places to Visit</div>
+                <div id="placesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cityData = {
+            paris: {
+                name: "Paris",
+                center: [48.8566, 2.3522],
+                zoom: 13,
+                places: [
+                    { name: "Eiffel Tower", lat: 48.8584, lng: 2.2945, category: "landmark", description: "Iconic iron lattice tower and symbol of Paris. Visit the top for panoramic city views." },
+                    { name: "Louvre Museum", lat: 48.8606, lng: 2.3376, category: "museum", description: "World's largest art museum, home to the Mona Lisa and thousands of masterworks." },
+                    { name: "Notre-Dame Cathedral", lat: 48.8530, lng: 2.3499, category: "landmark", description: "Medieval Catholic cathedral, a masterpiece of French Gothic architecture." },
+                    { name: "Montmartre & Sacre-Coeur", lat: 48.8867, lng: 2.3431, category: "landmark", description: "Hilltop district with stunning basilica, artists' square, and charming streets." },
+                    { name: "Le Marais", lat: 48.8566, lng: 2.3622, category: "shopping", description: "Trendy district packed with boutiques, vintage shops, galleries, and cafes." },
+                    { name: "Musee d'Orsay", lat: 48.8600, lng: 2.3266, category: "museum", description: "Impressionist art collection housed in a beautiful former railway station." },
+                    { name: "Luxembourg Gardens", lat: 48.8462, lng: 2.3372, category: "park", description: "Elegant 17th-century royal gardens with fountains, statues, and tree-lined paths." },
+                    { name: "Le Comptoir du Pantheon", lat: 48.8462, lng: 2.3459, category: "food", description: "Classic Parisian bistro near the Pantheon, serving traditional French cuisine." },
+                    { name: "Rue Mouffetard Market", lat: 48.8425, lng: 2.3500, category: "food", description: "One of Paris's oldest market streets with fresh produce, cheese, and pastries." },
+                    { name: "Oberkampf", lat: 48.8651, lng: 2.3772, category: "nightlife", description: "Lively neighborhood with a vibrant bar scene and eclectic nightlife." },
+                    { name: "Champs-Elysees", lat: 48.8698, lng: 2.3076, category: "shopping", description: "Famous tree-lined avenue with luxury shops, cinemas, and cafes." },
+                    { name: "Tuileries Garden", lat: 48.8634, lng: 2.3275, category: "park", description: "Beautiful public garden between the Louvre and Place de la Concorde." }
+                ]
+            },
+            london: {
+                name: "London",
+                center: [51.5074, -0.1278],
+                zoom: 13,
+                places: [
+                    { name: "Tower of London", lat: 51.5081, lng: -0.0759, category: "landmark", description: "Historic castle and fortress housing the Crown Jewels. Nearly 1,000 years of history." },
+                    { name: "British Museum", lat: 51.5194, lng: -0.1270, category: "museum", description: "World-class museum with artifacts spanning 2 million years of human history. Free entry." },
+                    { name: "Buckingham Palace", lat: 51.5014, lng: -0.1419, category: "landmark", description: "Official residence of the monarchy. Watch the Changing of the Guard ceremony." },
+                    { name: "Borough Market", lat: 51.5055, lng: -0.0910, category: "food", description: "London's oldest and most renowned food market with artisan producers and street food." },
+                    { name: "Hyde Park", lat: 51.5073, lng: -0.1657, category: "park", description: "One of London's great Royal Parks with Serpentine Lake, memorials, and open spaces." },
+                    { name: "Tate Modern", lat: 51.5076, lng: -0.0994, category: "museum", description: "Modern and contemporary art gallery in a converted power station on the Thames." },
+                    { name: "Camden Market", lat: 51.5413, lng: -0.1466, category: "shopping", description: "Eclectic market with street food, vintage clothing, crafts, and live music." },
+                    { name: "Big Ben & Parliament", lat: 51.5007, lng: -0.1246, category: "landmark", description: "Iconic clock tower and the Houses of Parliament along the Thames." },
+                    { name: "Dishoom", lat: 51.5135, lng: -0.1316, category: "food", description: "Acclaimed Bombay-style cafe inspired by the old Irani cafes of the city." },
+                    { name: "Soho", lat: 51.5137, lng: -0.1337, category: "nightlife", description: "Vibrant entertainment district with bars, clubs, theaters, and restaurants." },
+                    { name: "Regent's Park", lat: 51.5313, lng: -0.1570, category: "park", description: "Beautiful royal park featuring rose gardens, an open-air theater, and London Zoo." },
+                    { name: "Oxford Street", lat: 51.5152, lng: -0.1418, category: "shopping", description: "Europe's busiest shopping street with over 300 shops and department stores." }
+                ]
+            },
+            rome: {
+                name: "Rome",
+                center: [41.9028, 12.4964],
+                zoom: 14,
+                places: [
+                    { name: "Colosseum", lat: 41.8902, lng: 12.4922, category: "landmark", description: "Ancient amphitheater that once hosted gladiatorial contests. Rome's most iconic site." },
+                    { name: "Vatican Museums", lat: 41.9065, lng: 12.4536, category: "museum", description: "Vast museum complex including the Sistine Chapel with Michelangelo's ceiling." },
+                    { name: "Trevi Fountain", lat: 41.9009, lng: 12.4833, category: "landmark", description: "Baroque masterpiece fountain. Toss a coin to ensure your return to Rome." },
+                    { name: "Pantheon", lat: 41.8986, lng: 12.4769, category: "landmark", description: "Remarkably preserved ancient Roman temple with its iconic domed ceiling." },
+                    { name: "Trastevere", lat: 41.8840, lng: 12.4700, category: "food", description: "Charming neighborhood known for authentic Roman trattorias and lively piazzas." },
+                    { name: "Villa Borghese", lat: 41.9142, lng: 12.4922, category: "park", description: "Beautiful landscaped gardens with a world-class art gallery and panoramic views." },
+                    { name: "Roman Forum", lat: 41.8925, lng: 12.4853, category: "landmark", description: "Ruins of the ancient city center where Roman public life unfolded for centuries." },
+                    { name: "Campo de' Fiori", lat: 41.8956, lng: 12.4722, category: "food", description: "Lively square with a morning market and bustling restaurant scene in the evening." },
+                    { name: "Via del Corso", lat: 41.9027, lng: 12.4803, category: "shopping", description: "Major shopping street running through the heart of Rome with fashion and design stores." },
+                    { name: "Testaccio", lat: 41.8769, lng: 12.4753, category: "nightlife", description: "Former working-class district now home to Rome's best clubs and late-night bars." },
+                    { name: "Galleria Borghese", lat: 41.9142, lng: 12.4922, category: "museum", description: "Exquisite art collection featuring Bernini sculptures and Caravaggio paintings." },
+                    { name: "Aventine Hill Garden", lat: 41.8836, lng: 12.4797, category: "park", description: "Peaceful hilltop with orange gardens and the famous Keyhole view of St. Peter's." }
+                ]
+            },
+            amsterdam: {
+                name: "Amsterdam",
+                center: [52.3676, 4.9041],
+                zoom: 14,
+                places: [
+                    { name: "Anne Frank House", lat: 52.3752, lng: 4.8840, category: "museum", description: "The hiding place where Anne Frank wrote her famous diary during WWII." },
+                    { name: "Rijksmuseum", lat: 52.3600, lng: 4.8852, category: "museum", description: "Netherlands' national museum with masterworks by Rembrandt and Vermeer." },
+                    { name: "Van Gogh Museum", lat: 52.3584, lng: 4.8811, category: "museum", description: "The world's largest collection of Van Gogh's paintings, drawings, and letters." },
+                    { name: "Vondelpark", lat: 52.3579, lng: 4.8686, category: "park", description: "Amsterdam's most famous park, perfect for cycling, picnics, and people-watching." },
+                    { name: "Jordaan District", lat: 52.3744, lng: 4.8818, category: "shopping", description: "Charming neighborhood with independent boutiques, galleries, and cozy brown cafes." },
+                    { name: "Albert Cuyp Market", lat: 52.3558, lng: 4.8942, category: "food", description: "Amsterdam's largest and most popular outdoor street market with Dutch specialties." },
+                    { name: "Dam Square", lat: 52.3731, lng: 4.8932, category: "landmark", description: "The city's most famous square with the Royal Palace and National Monument." },
+                    { name: "Canal Belt", lat: 52.3667, lng: 4.8860, category: "landmark", description: "UNESCO-listed 17th-century canal ring. Take a boat tour for the best views." },
+                    { name: "Foodhallen", lat: 52.3618, lng: 4.8611, category: "food", description: "Indoor food market in a former tram depot with diverse international cuisine." },
+                    { name: "Leidseplein", lat: 52.3638, lng: 4.8826, category: "nightlife", description: "Buzzing entertainment square with clubs, comedy shows, and live music venues." },
+                    { name: "Nine Streets", lat: 52.3700, lng: 4.8850, category: "shopping", description: "Nine charming streets with unique boutiques, vintage shops, and specialty stores." },
+                    { name: "Westerpark", lat: 52.3862, lng: 4.8725, category: "park", description: "Green oasis with cultural venues, cafes, and a Sunday market in the Westergasfabriek." }
+                ]
+            },
+            barcelona: {
+                name: "Barcelona",
+                center: [41.3874, 2.1686],
+                zoom: 14,
+                places: [
+                    { name: "Sagrada Familia", lat: 41.4036, lng: 2.1744, category: "landmark", description: "Gaudi's unfinished masterpiece basilica, a UNESCO World Heritage Site." },
+                    { name: "Park Guell", lat: 41.4145, lng: 2.1527, category: "park", description: "Whimsical public park with colorful Gaudi mosaics and stunning city views." },
+                    { name: "La Boqueria Market", lat: 41.3816, lng: 2.1719, category: "food", description: "Vibrant covered market on La Rambla with fresh seafood, fruits, and tapas bars." },
+                    { name: "Gothic Quarter", lat: 41.3833, lng: 2.1761, category: "landmark", description: "Medieval neighborhood with narrow winding streets, plazas, and the Cathedral." },
+                    { name: "Picasso Museum", lat: 41.3853, lng: 2.1808, category: "museum", description: "Extensive collection of Pablo Picasso's early works in medieval palace buildings." },
+                    { name: "Barceloneta Beach", lat: 41.3784, lng: 2.1920, category: "park", description: "Popular city beach with seafood restaurants, bars, and a lively boardwalk." },
+                    { name: "Casa Batllo", lat: 41.3916, lng: 2.1650, category: "landmark", description: "Gaudi's fantastical building on Passeig de Gracia with a dragon-scale roof." },
+                    { name: "Passeig de Gracia", lat: 41.3930, lng: 2.1640, category: "shopping", description: "Barcelona's most elegant avenue with luxury boutiques and Modernist architecture." },
+                    { name: "El Born", lat: 41.3848, lng: 2.1830, category: "nightlife", description: "Trendy neighborhood with cocktail bars, tapas restaurants, and a vibrant social scene." },
+                    { name: "MACBA", lat: 41.3833, lng: 2.1669, category: "museum", description: "Barcelona Museum of Contemporary Art with rotating exhibitions and a skater-friendly plaza." },
+                    { name: "La Rambla", lat: 41.3809, lng: 2.1734, category: "shopping", description: "Famous tree-lined pedestrian boulevard stretching from Placa Catalunya to the port." },
+                    { name: "Cerveceria Catalana", lat: 41.3924, lng: 2.1619, category: "food", description: "Beloved local spot for creative tapas and pintxos. Always bustling with locals." }
+                ]
+            }
+        };
+
+        const categoryColors = {
+            landmark: '#d97706',
+            food: '#dc2626',
+            museum: '#2563eb',
+            park: '#059669',
+            shopping: '#7c3aed',
+            nightlife: '#db2777'
+        };
+
+        const categoryIcons = {
+            landmark: '🏛️',
+            food: '🍽️',
+            museum: '🎨',
+            park: '🌳',
+            shopping: '🛍️',
+            nightlife: '🌙'
+        };
+
+        let map;
+        let markers = [];
+        let currentCity = 'paris';
+        let currentFilter = 'all';
+
+        function createMarkerIcon(category) {
+            const color = categoryColors[category] || '#1A7A60';
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="
+                    width: 32px; height: 32px;
+                    background: ${color};
+                    border: 3px solid white;
+                    border-radius: 50% 50% 50% 0;
+                    transform: rotate(-45deg);
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                    display: flex; align-items: center; justify-content: center;
+                "><span style="transform: rotate(45deg); font-size: 14px;">${categoryIcons[category] || ''}</span></div>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 32],
+                popupAnchor: [0, -32]
+            });
+        }
+
+        function initMap() {
+            map = L.map('map').setView(cityData[currentCity].center, cityData[currentCity].zoom);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+            loadCity(currentCity);
+        }
+
+        function loadCity(cityKey) {
+            currentCity = cityKey;
+            currentFilter = 'all';
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === 'all');
+            });
+            renderPlaces();
+        }
+
+        function filterCategory(category, btn) {
+            currentFilter = category;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderPlaces();
+        }
+
+        function renderPlaces() {
+            const city = cityData[currentCity];
+            const places = currentFilter === 'all'
+                ? city.places
+                : city.places.filter(p => p.category === currentFilter);
+
+            // Clear existing markers
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            // Update map view
+            map.setView(city.center, city.zoom);
+
+            // Add markers
+            places.forEach((place, index) => {
+                const marker = L.marker([place.lat, place.lng], {
+                    icon: createMarkerIcon(place.category)
+                }).addTo(map);
+
+                const tagClass = `tag-${place.category}`;
+                marker.bindPopup(`
+                    <div class="popup-content">
+                        <h3>${place.name}</h3>
+                        <p>${place.description}</p>
+                        <span class="popup-category ${tagClass}">${place.category}</span>
+                    </div>
+                `, { maxWidth: 260 });
+
+                marker.on('click', () => {
+                    highlightCard(index);
+                });
+
+                markers.push(marker);
+            });
+
+            // Update sidebar
+            document.getElementById('sidebarHeader', `Places in ${city.name} (${places.length})`);
+            const sidebarHeader = document.getElementById('sidebarHeader');
+            sidebarHeader.textContent = `Places in ${city.name} (${places.length})`;
+
+            const list = document.getElementById('placesList');
+            list.innerHTML = places.map((place, i) => `
+                <div class="place-card" id="card-${i}" onclick="focusPlace(${i})">
+                    <h3>${place.name}</h3>
+                    <span class="category-tag tag-${place.category}">${place.category}</span>
+                    <div class="description">${place.description}</div>
+                </div>
+            `).join('');
+        }
+
+        function focusPlace(index) {
+            const marker = markers[index];
+            if (marker) {
+                map.setView(marker.getLatLng(), 16, { animate: true });
+                marker.openPopup();
+                highlightCard(index);
+            }
+        }
+
+        function highlightCard(index) {
+            document.querySelectorAll('.place-card').forEach(c => c.classList.remove('active'));
+            const card = document.getElementById(`card-${index}`);
+            if (card) {
+                card.classList.add('active');
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        initMap();
+    </script>
+</body>
+</html>
