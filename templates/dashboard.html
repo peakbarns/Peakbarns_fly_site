@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BESS Dashboard - Lithuania Balancing Market</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>BESS Optimizer</h1>
+            <span class="subtitle">Lithuania Balancing Market</span>
+            <div class="status-bar">
+                <span id="lastUpdate" class="status-badge">--</span>
+                <span id="connectionStatus" class="status-badge offline">Disconnected</span>
+                <button id="refreshBtn" class="btn btn-sm" onclick="fetchAndOptimize()">Refresh</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- KPI Cards -->
+        <section class="kpi-row" id="kpiRow">
+            <div class="kpi-card revenue">
+                <div class="kpi-label">Estimated Revenue</div>
+                <div class="kpi-value" id="kpiRevenue">--</div>
+                <div class="kpi-unit">EUR</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Charged</div>
+                <div class="kpi-value" id="kpiCharged">--</div>
+                <div class="kpi-unit">MWh</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Discharged</div>
+                <div class="kpi-value" id="kpiDischarged">--</div>
+                <div class="kpi-unit">MWh</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Cycles</div>
+                <div class="kpi-value" id="kpiCycles">--</div>
+                <div class="kpi-unit">cycles</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg Charge Price</div>
+                <div class="kpi-value" id="kpiAvgCharge">--</div>
+                <div class="kpi-unit">EUR/MWh</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg Discharge Price</div>
+                <div class="kpi-value" id="kpiAvgDischarge">--</div>
+                <div class="kpi-unit">EUR/MWh</div>
+            </div>
+        </section>
+
+        <div class="grid-layout">
+            <!-- BESS Configuration Panel -->
+            <aside class="config-panel">
+                <h2>BESS Configuration</h2>
+                <form id="bessConfig" onsubmit="event.preventDefault(); runOptimization();">
+                    <div class="form-group">
+                        <label for="capacity_mwh">Battery Capacity (MWh)</label>
+                        <input type="number" id="capacity_mwh" value="10" min="0.1" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="max_power_mw">Max Power (MW)</label>
+                        <input type="number" id="max_power_mw" value="5" min="0.1" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="efficiency">Round-Trip Efficiency (%)</label>
+                        <input type="range" id="efficiency" value="90" min="50" max="100" step="1" oninput="document.getElementById('effDisplay').textContent=this.value+'%'">
+                        <span id="effDisplay" class="range-display">90%</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="degradation_cost">Degradation Cost (EUR/MWh)</label>
+                        <input type="number" id="degradation_cost" value="5" min="0" step="0.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="grid_fees">Grid Fees (EUR/MWh)</label>
+                        <input type="number" id="grid_fees" value="2" min="0" step="0.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="min_soc">Min SoC (%)</label>
+                        <input type="range" id="min_soc" value="10" min="0" max="50" step="1" oninput="document.getElementById('minSocDisplay').textContent=this.value+'%'">
+                        <span id="minSocDisplay" class="range-display">10%</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="max_soc">Max SoC (%)</label>
+                        <input type="range" id="max_soc" value="90" min="50" max="100" step="1" oninput="document.getElementById('maxSocDisplay').textContent=this.value+'%'">
+                        <span id="maxSocDisplay" class="range-display">90%</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="initial_soc">Initial SoC (%)</label>
+                        <input type="range" id="initial_soc" value="50" min="0" max="100" step="1" oninput="document.getElementById('initSocDisplay').textContent=this.value+'%'">
+                        <span id="initSocDisplay" class="range-display">50%</span>
+                    </div>
+
+                    <hr>
+                    <h3>Data Settings</h3>
+                    <div class="form-group">
+                        <label for="hours_back">Historical Hours</label>
+                        <input type="number" id="hours_back" value="24" min="1" max="168">
+                    </div>
+                    <div class="form-group">
+                        <label for="hours_forward">Forecast Hours</label>
+                        <input type="number" id="hours_forward" value="24" min="1" max="48">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="optimizeBtn">
+                        Optimize Schedule
+                    </button>
+                </form>
+
+                <div class="auto-refresh">
+                    <label>
+                        <input type="checkbox" id="autoRefresh" checked>
+                        Auto-refresh every 5 min
+                    </label>
+                </div>
+            </aside>
+
+            <!-- Charts Area -->
+            <section class="charts-area">
+                <!-- Price Chart -->
+                <div class="chart-container">
+                    <h3>Balancing Market Prices & Actions</h3>
+                    <canvas id="priceChart"></canvas>
+                </div>
+
+                <!-- SoC Chart -->
+                <div class="chart-container">
+                    <h3>State of Charge</h3>
+                    <canvas id="socChart"></canvas>
+                </div>
+
+                <!-- Schedule Chart -->
+                <div class="chart-container">
+                    <h3>Charge / Discharge Power</h3>
+                    <canvas id="powerChart"></canvas>
+                </div>
+
+                <!-- Revenue Chart -->
+                <div class="chart-container">
+                    <h3>Cumulative Revenue</h3>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </section>
+        </div>
+
+        <!-- Schedule Table -->
+        <section class="schedule-table-container">
+            <h3>Detailed Schedule</h3>
+            <div class="table-scroll">
+                <table id="scheduleTable">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Action</th>
+                            <th>Charge (MW)</th>
+                            <th>Discharge (MW)</th>
+                            <th>Price Up (EUR)</th>
+                            <th>Price Down (EUR)</th>
+                            <th>Revenue (EUR)</th>
+                            <th>SoC (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/dashboard.js"></script>
+</body>
+</html>
